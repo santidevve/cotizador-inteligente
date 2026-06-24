@@ -1,0 +1,13 @@
+{
+  "name": "cotizador-inteligente-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root orchestration for Cotizador Inteligente monorepo using Yarn",
+  "scripts": {
+    "install:all": "yarn --cwd frontend install && yarn --cwd backend install",
+    "build": "yarn --cwd frontend build",
+    "deploy": "yarn --cwd frontend deploy",
+    "start:backend": "yarn --cwd backend start",
+    "start:frontend": "yarn --cwd frontend dev"
+  }
+}

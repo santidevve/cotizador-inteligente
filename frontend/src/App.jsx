@@ -3,10 +3,9 @@ import { Cpu, RefreshCw, AlertCircle } from 'lucide-react';
 import ThemeToggle from './components/ThemeToggle';
 import WizardForm from './components/WizardForm';
 import QuoteResult from './components/QuoteResult';
-import { generateLocalMockQuote } from './utils/mockGenerator';
 
-// Configure API endpoint (can be configured via environment variables)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/quote';
+// Configure API endpoint (can be updated for production deployment)
+const API_URL = 'http://localhost:5000/api/quote';
 
 export default function App() {
   const [clientInfo, setClientInfo] = useState(null);
@@ -60,23 +59,6 @@ export default function App() {
     }
   };
 
-  const handleLocalMockFallback = () => {
-    setIsLoading(true);
-    setError(null);
-    // Simulate minor delay for natural visual transition
-    setTimeout(() => {
-      try {
-        const mock = generateLocalMockQuote(clientInfo, projectType, responses);
-        setQuoteData(mock);
-        setIsDemoMode(true);
-      } catch (err) {
-        setError('Error al generar la propuesta simulada: ' + err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 1000);
-  };
-
   const handleReset = () => {
     setClientInfo(null);
     setProjectType(null);
@@ -123,16 +105,9 @@ export default function App() {
             <div style={{ backgroundColor: 'var(--bg-tertiary)', padding: '1rem', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '2rem', textAlign: 'left', border: '1px solid var(--border-color)' }}>
               <strong>Detalle técnico:</strong> {error}
             </div>
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
               <button onClick={handleReset} className="btn btn-secondary">
                 Volver al Formulario
-              </button>
-              <button 
-                onClick={handleLocalMockFallback} 
-                className="btn btn-secondary"
-                style={{ borderColor: 'var(--success)', color: 'var(--success)' }}
-              >
-                Ejecutar en Modo Demo
               </button>
               <button 
                 onClick={() => handleFormSubmit(clientInfo, projectType, responses)} 
