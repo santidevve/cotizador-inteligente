@@ -20,7 +20,6 @@ services:
     rootDir: frontend
     buildCommand: yarn install && yarn build
     startCommand: npx serve -s dist -l 3000
-    publishDir: dist
     envVars:
       - key: VITE_API_URL
         fromService:
