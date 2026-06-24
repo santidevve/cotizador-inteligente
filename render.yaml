@@ -1,0 +1,30 @@
+services:
+  # 1. Servidor Backend (Express Proxy)
+  - type: web
+    name: cotizador-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: yarn install
+    startCommand: yarn start
+    envVars:
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: OPENROUTER_API_KEY
+        sync: false # Debes ingresarla manualmente en el Dashboard de Render
+
+  # 2. Interfaz Frontend (Vite + React Static Site)
+  - type: static
+    name: cotizador-frontend
+    plan: free
+    rootDir: frontend
+    buildCommand: yarn install && yarn build
+    publishDir: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: cotizador-backend
+          property: url
+      - key: VITE_OWNER_PHONE
+        value: "584146641484"

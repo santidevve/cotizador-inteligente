@@ -5,7 +5,7 @@ import WizardForm from './components/WizardForm';
 import QuoteResult from './components/QuoteResult';
 
 // Configure API endpoint (can be updated for production deployment)
-const API_URL = 'http://localhost:5000/api/quote';
+const API_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api/quote` : 'http://localhost:5000/api/quote';
 
 export default function App() {
   const [clientInfo, setClientInfo] = useState(null);
