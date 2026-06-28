@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Sun, Moon } from 'lucide-react';
 
+/**
+ * Componente ThemeToggle.
+ * Proporciona un botón interactivo para alternar entre el tema claro (light) y oscuro (dark).
+ * Guarda la selección en el localStorage y aplica el atributo 'data-theme' al elemento html raíz.
+ * 
+ * @component
+ * @returns {React.ReactElement} Botón con icono de sol o luna según el tema activo.
+ */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('theme');

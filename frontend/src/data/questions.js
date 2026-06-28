@@ -1,3 +1,9 @@
+/**
+ * Listado de tipos de proyecto soportados por el cotizador inteligente,
+ * incluyendo su identificador, título, descripción larga e icono representativo.
+ * 
+ * @type {Array<{id: string, title: string, description: string, icon: string}>}
+ */
 export const projectTypes = [
   {
     id: 'web',
@@ -19,6 +25,13 @@ export const projectTypes = [
   }
 ];
 
+/**
+ * Estructura de preguntas del asistente dinámico agrupadas por tipo de proyecto.
+ * Cada pregunta define su ID, etiqueta visual, tipo de control (select, multiselect, text)
+ * y las opciones o marcadores correspondientes.
+ * 
+ * @type {Record<string, Array<{id: string, label: string, type: string, description?: string, options?: string[], placeholder?: string}>>}
+ */
 export const questionsByProjectType = {
   web: [
     {

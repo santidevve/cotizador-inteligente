@@ -1,14 +1,56 @@
-import React, { useState } from 'react';
-import { FileText, Send, Download, ArrowLeft, Calendar, ShieldAlert, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FileText, Send, Download, ArrowLeft, Calendar, ShieldAlert } from 'lucide-react';
 import { generateQuotePDF } from '../utils/pdfGenerator';
 
 // Configuración del WhatsApp del Dueño de Negocio
-// Se puede configurar en un archivo .env en el frontend como VITE_OWNER_PHONE
 const OWNER_PHONE = import.meta.env.VITE_OWNER_PHONE || '584146641484';
 
-export default function QuoteResult({ clientInfo, projectType, responses, quoteData, onReset }) {
+/**
+ * Componente que muestra el resultado de la propuesta técnica e integra
+ * opciones para exportar a PDF y compartir/contactar por WhatsApp.
+ * Consume los datos del estado de la ubicación (location state) o a través de props.
+ * 
+ * @component
+ * @param {object} props - Propiedades del componente.
+ * @param {object} [props.clientInfo] - Información básica de contacto.
+ * @param {string} [props.projectType] - Tipo de proyecto cotizado.
+ * @param {Array<object>} [props.responses] - Preguntas y respuestas recolectadas.
+ * @param {object} [props.quoteData] - Propuesta técnica retornada por la API.
+ * @param {Function} [props.onReset] - Callback para iniciar una nueva cotización.
+ * @returns {React.ReactElement} Vista de la propuesta con resumen, fases y acciones.
+ */
+export default function QuoteResult({ clientInfo: propsClientInfo, projectType: propsProjectType, responses: propsResponses, quoteData: propsQuoteData, onReset: propsOnReset }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const state = location.state || {};
+  const clientInfo = state.clientInfo || propsClientInfo;
+  const projectType = state.projectType || propsProjectType;
+  const responses = state.responses || propsResponses;
+  const quoteData = state.quoteData || propsQuoteData;
+
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+
+  useEffect(() => {
+    if (!quoteData) {
+      navigate('/', { replace: true });
+    }
+  }, [quoteData, navigate]);
+
+  if (!quoteData) return null;
+
+  /**
+   * Resetea el flujo y redirige al usuario para realizar una nueva consulta.
+   */
+  const onReset = () => {
+    if (propsOnReset) {
+      propsOnReset();
+    } else {
+      navigate('/');
+    }
+  };
 
   const formattedType = projectType === 'web' 
     ? 'Página Web Corporativa' 
@@ -17,12 +59,23 @@ export default function QuoteResult({ clientInfo, projectType, responses, quoteD
       : 'Aplicación Web a la Medida';
 
   // Action 1: Local PDF download
+  /**
+   * Invoca al generador de PDF para compilar localmente la propuesta
+   * y desencadena la descarga en el navegador con el nombre del cliente.
+   */
   const handleDownloadPDF = () => {
     const doc = generateQuotePDF(clientInfo, projectType, responses, quoteData);
     doc.save(`Especificaciones_${clientInfo.name.replace(/\s+/g, '_')}.pdf`);
   };
 
   // Action 2: Upload to tmpfiles.org and send to OWNER WhatsApp
+  /**
+   * Genera el PDF, lo sube temporalmente al servicio público tmpfiles.org
+   * y abre una pestaña de WhatsApp Web con un mensaje formateado listo
+   * para enviar al dueño del negocio con el enlace de descarga directa.
+   * 
+   * @returns {Promise<void>}
+   */
   const handleSendWhatsAppLink = async () => {
     setIsUploading(true);
     setUploadError(null);
@@ -82,6 +135,10 @@ Quedo a la espera de sus comentarios para conversar sobre el presupuesto y los s
   };
 
   // Action 3: Download PDF + open WhatsApp for manual drag and drop (To OWNER)
+  /**
+   * Descarga el PDF localmente y abre un chat de WhatsApp con un mensaje
+   * instructivo para adjuntar el archivo de forma manual.
+   */
   const handleDownloadAndAttachWhatsApp = () => {
     // 1. Download PDF
     handleDownloadPDF();
@@ -110,23 +167,18 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
       <div className="results-header">
         <div className="results-title-area">
           <button onClick={onReset} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
-            <ArrowLeft size={14} /> Nueva Cotización
+            <ArrowLeft size={14} strokeWidth={1.5} /> Nueva Cotización
           </button>
           <h2>Propuesta Técnica Generada</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
             Preparada para: <strong>{clientInfo.name}</strong> • {clientInfo.email}
           </p>
         </div>
-        <div>
-          <span className="badge badge-demo">
-            Model: OpenRouter Free
-          </span>
-        </div>
       </div>
 
       {uploadError && (
         <div style={{ backgroundColor: 'var(--accent-light)', borderLeft: '4px solid var(--danger)', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          <ShieldAlert size={20} style={{ color: 'var(--danger)', flexShrink: 0 }} />
+          <ShieldAlert size={20} strokeWidth={1.5} style={{ color: 'var(--danger)', flexShrink: 0 }} />
           <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)' }}>{uploadError}</span>
         </div>
       )}
@@ -137,7 +189,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
           {/* Executive Summary */}
           <div className="panel">
             <h3 className="panel-title">
-              <FileText size={18} style={{ color: 'var(--accent)' }} /> Resumen Ejecutivo de Requerimientos
+              <FileText size={18} strokeWidth={1.5} style={{ color: 'var(--accent)' }} /> Resumen Ejecutivo de Requerimientos
             </h3>
             <p className="resumen-text">{quoteData.resumen_ejecutivo}</p>
           </div>
@@ -145,7 +197,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
           {/* Scope Breakdown */}
           <div className="panel">
             <h3 className="panel-title">
-              <Calendar size={18} style={{ color: 'var(--accent)' }} /> Fases Conceptuales del Proyecto
+              <Calendar size={18} strokeWidth={1.5} style={{ color: 'var(--accent)' }} /> Fases Conceptuales del Proyecto
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {quoteData.desglose_alcance.map((fase, index) => (
@@ -163,7 +215,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
           {/* Chronogram */}
           <div className="panel">
             <h3 className="panel-title">
-              <Calendar size={18} style={{ color: 'var(--success)' }} /> Cronograma e Hitos de Entrega
+              <Calendar size={18} strokeWidth={1.5} style={{ color: 'var(--success)' }} /> Cronograma e Hitos de Entrega
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
               {quoteData.cronograma.hitos.map((hito, idx) => (
@@ -182,7 +234,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
           {/* Assumptions */}
           <div className="panel">
             <h3 className="panel-title" style={{ color: 'var(--text-secondary)' }}>
-              <ShieldAlert size={18} /> Consideraciones y Supuestos
+              <ShieldAlert size={18} strokeWidth={1.5} /> Consideraciones y Supuestos
             </h3>
             <ul style={{ paddingLeft: '1.25rem', fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {quoteData.riesgos_y_supuestos.map((item, idx) => (
@@ -222,7 +274,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
                 className="btn btn-primary"
                 style={{ width: '100%' }}
               >
-                <Send size={18} /> {isUploading ? 'Subiendo Propuesta...' : 'Contactar por WhatsApp'}
+                <Send size={18} strokeWidth={1.5} /> {isUploading ? 'Subiendo Propuesta...' : 'Contactar por WhatsApp'}
               </button>
               
               <button 
@@ -230,7 +282,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
                 className="btn btn-secondary"
                 style={{ width: '100%', borderColor: 'var(--success)', color: 'var(--success)' }}
               >
-                <Download size={18} /> Descargar y Enviar por WhatsApp
+                <Download size={18} strokeWidth={1.5} /> Descargar y Enviar por WhatsApp
               </button>
 
               <button 
@@ -238,7 +290,7 @@ Quedo a la espera de tus comentarios para conversar sobre el presupuesto y los s
                 className="btn btn-secondary" 
                 style={{ width: '100%' }}
               >
-                <Download size={18} /> Descargar PDF Local
+                <Download size={18} strokeWidth={1.5} /> Descargar PDF Local
               </button>
             </div>
             

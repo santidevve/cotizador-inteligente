@@ -11,15 +11,34 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Mock generator for Demo Mode (when API key is missing)
+/**
+ * Genera una propuesta técnica estática predefinida (Mock) para simular la respuesta
+ * del LLM cuando la API Key no está configurada o se ejecuta en Modo Demo.
+ * 
+ * @param {object} clientInfo - Información de contacto del cliente.
+ * @param {string} clientInfo.name - Nombre completo del cliente.
+ * @param {string} clientInfo.email - Correo electrónico del cliente.
+ * @param {string} clientInfo.phone - Teléfono de contacto del cliente.
+ * @param {string} projectType - Tipo de proyecto ('web' | 'shopify' | 'app').
+ * @param {Array<object>} responses - Respuestas proporcionadas en el formulario.
+ * @param {string} responses[].question - Pregunta formulada en el formulario.
+ * @param {string|string[]} responses[].answer - Respuesta del cliente.
+ * @returns {object} Objeto que representa la propuesta conceptual del proyecto.
+ */
 const generateMockQuote = (clientInfo, projectType, responses) => {
   const name = clientInfo.name || 'Cliente';
   
-  // Dynamic fields based on answers if available
+  /**
+   * Obtiene la respuesta de una pregunta específica filtrando por palabra clave.
+   * 
+   * @param {string} qKey - Palabra clave de la pregunta a buscar.
+   * @returns {string|string[]|null} Respuesta del cliente o null si no se encuentra.
+   */
   const getAnswer = (qKey) => {
     const res = responses.find(r => r.question.toLowerCase().includes(qKey.toLowerCase()));
     return res ? res.answer : null;
   };
+
 
   if (projectType === 'shopify') {
     const catalogSize = getAnswer('catálogo') || '10-50 productos';
@@ -140,8 +159,20 @@ const generateMockQuote = (clientInfo, projectType, responses) => {
   }
 };
 
+/**
+ * Endpoint POST para generar propuestas de requerimientos de proyectos.
+ * Valida los datos entrantes y realiza una petición a OpenRouter para estructurar la propuesta
+ * técnica en formato JSON usando inteligencia artificial. Si no hay API Key disponible,
+ * se ejecuta en Modo Demo devolviendo una cotización predefinida.
+ * 
+ * @route POST /api/quote
+ * @param {express.Request} req - Petición Express. Contiene clientInfo, projectType y responses en req.body.
+ * @param {express.Response} res - Respuesta Express. Retorna el JSON de la propuesta y metadatos de ejecución.
+ * @returns {Promise<void>}
+ */
 app.post('/api/quote', async (req, res) => {
   const { clientInfo, projectType, responses } = req.body;
+
 
   if (!clientInfo || !projectType || !responses) {
     return res.status(400).json({ error: 'Faltan datos requeridos (clientInfo, projectType, responses).' });
@@ -216,7 +247,8 @@ REGLAS CRÍTICAS:
         ],
         response_format: { type: 'json_object' },
         temperature: 0.7
-      })
+      }),
+      timeout: 35000
     });
 
     if (!response.ok) {
@@ -266,9 +298,13 @@ REGLAS CRÍTICAS:
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-  if (!process.env.OPENROUTER_API_KEY) {
-    console.log('⚠️ AVISO: OPENROUTER_API_KEY no encontrada en .env. El servidor responderá en MODO DEMO (cotizaciones predefinidas).');
-  }
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+    if (!process.env.OPENROUTER_API_KEY) {
+      console.log('⚠️ AVISO: OPENROUTER_API_KEY no encontrada en .env. El servidor responderá en MODO DEMO (cotizaciones predefinidas).');
+    }
+  });
+}
+
+export default app;

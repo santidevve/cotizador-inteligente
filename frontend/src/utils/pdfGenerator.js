@@ -1,5 +1,25 @@
 import { jsPDF } from 'jspdf';
 
+/**
+ * Genera un documento PDF con formato A4 estructurando la propuesta conceptual,
+ * resumen ejecutivo, desglose de alcance y cronograma de hitos.
+ * 
+ * @param {object} clientInfo - Información de contacto del cliente.
+ * @param {string} clientInfo.name - Nombre del cliente.
+ * @param {string} clientInfo.email - Correo del cliente.
+ * @param {string} clientInfo.phone - Teléfono del cliente.
+ * @param {string} projectType - Tipo de proyecto ('web' | 'shopify' | 'app').
+ * @param {Array<object>} responses - Preguntas y respuestas dadas en el asistente.
+ * @param {string} responses[].question - Pregunta.
+ * @param {string|string[]} responses[].answer - Respuesta del cliente.
+ * @param {object} quoteData - Datos estructurados retornados por el estimador de cotizaciones.
+ * @param {string} quoteData.resumen_ejecutivo - Texto del resumen ejecutivo.
+ * @param {string} quoteData.complejidad_estimada - Nivel de complejidad ('Baja' | 'Media' | 'Alta').
+ * @param {Array<object>} quoteData.desglose_alcance - Desglose por fases del proyecto.
+ * @param {object} quoteData.cronograma - Cronograma de hitos de entrega.
+ * @param {Array<string>} quoteData.riesgos_y_supuestos - Consideraciones del proyecto.
+ * @returns {jsPDF} Instancia de jsPDF configurada con la propuesta lista para ser descargada o subida.
+ */
 export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) => {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -21,7 +41,12 @@ export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) 
   const lightGrey = [241, 245, 249]; // Background panels
   const borderGrey = [226, 232, 240];
 
-  // Helper: check page break
+  /**
+   * Verifica si el contenido a agregar excede el límite de página disponible
+   * y en tal caso añade una nueva página y dibuja el membrete y pie de página.
+   * 
+   * @param {number} heightNeeded - Altura necesaria en milímetros.
+   */
   const checkPageBreak = (heightNeeded) => {
     if (y + heightNeeded > pageHeight - 20) {
       doc.addPage();
@@ -30,7 +55,10 @@ export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) 
     }
   };
 
-  // Helper: Draw Header and Footer on each page
+  /**
+   * Dibuja los elementos comunes en todas las páginas, incluyendo
+   * la barra de acento superior de color y la información del pie de página con número de página.
+   */
   const drawHeaderAndFooter = () => {
     // Top border line
     doc.setFillColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
@@ -44,7 +72,12 @@ export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) 
     doc.text(`Página ${doc.internal.getNumberOfPages()}`, pageWidth - margin - 15, pageHeight - 10);
   };
 
-  // Helper: draw section title
+  /**
+   * Genera el título de sección con tipografía en negrita, color primario
+   * y añade una barra de adorno inferior de color secundario.
+   * 
+   * @param {string} title - Título de la sección.
+   */
   const drawSectionTitle = (title) => {
     checkPageBreak(15);
     doc.setFont('helvetica', 'bold');
@@ -59,7 +92,16 @@ export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) 
     y += 8;
   };
 
-  // Helper: write wrapped text block
+  /**
+   * Escribe un párrafo de texto ajustándolo automáticamente al ancho disponible
+   * y aplicando el salto de línea adecuado. Maneja saltos de página automáticamente.
+   * 
+   * @param {string} text - Texto a escribir.
+   * @param {number} [fontSize=10] - Tamaño de la fuente en puntos.
+   * @param {string} [fontStyle='normal'] - Estilo de fuente ('normal' | 'bold' | 'italic').
+   * @param {Array<number>} [color=textColor] - Color RGB [R, G, B].
+   * @param {number} [lineSpacing=5] - Espaciado entre líneas en milímetros.
+   */
   const writeParagraph = (text, fontSize = 10, fontStyle = 'normal', color = textColor, lineSpacing = 5) => {
     doc.setFont('helvetica', fontStyle);
     doc.setFontSize(fontSize);
@@ -126,7 +168,7 @@ export const generateQuotePDF = (clientInfo, projectType, responses, quoteData) 
   // Scope Breakdown
   drawSectionTitle('Desglose del Alcance y Fases Conceptuales');
   
-  quoteData.desglose_alcance.forEach((fase, idx) => {
+  quoteData.desglose_alcance.forEach((fase) => {
     checkPageBreak(25);
     
     // Draw Phase title

@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: Requerimiento.ia - API Cotizador Inteligente
+  version: 1.0.0
+  description: API proxy para la generación inteligente de propuestas técnicas y estimaciones conceptuales de proyectos usando modelos LLM (OpenRouter).
+servers:
+  - url: http://localhost:5000
+    description: Servidor de desarrollo local
+paths:
+  /api/quote:
+    post:
+      summary: Generar propuesta técnica
+      description: Recibe los datos del cliente, el tipo de proyecto y las respuestas al formulario para estructurar una propuesta de requerimientos en formato JSON. Si no se dispone de una API Key de OpenRouter, responderá con una propuesta estática predefinida en Modo Demo.
+      operationId: generateQuote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '200':
+          description: Propuesta técnica generada con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '400':
+          description: Datos requeridos faltantes o inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error interno del servidor o falla en la API del LLM
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    QuoteRequest:
+      type: object
+      required:
+        - clientInfo
+        - projectType
+        - responses
+      properties:
+        clientInfo:
+          type: object
+          required:
+            - name
+            - email
+            - phone
+          properties:
+            name:
+              type: string
+              description: Nombre completo del cliente.
+              example: Juan Pérez
+            email:
+              type: string
+              format: email
+              description: Dirección de correo electrónico del cliente.
+              example: juan@empresa.com
+            phone:
+              type: string
+              description: Número telefónico de contacto (WhatsApp con código de país).
+              example: "+34600123456"
+        projectType:
+          type: string
+          enum: [web, app, shopify]
+          description: Categoría del proyecto a cotizar.
+          example: app
+        responses:
+          type: array
+          description: Listado de preguntas realizadas y sus respectivas respuestas.
+          items:
+            type: object
+            required:
+              - question
+              - answer
+            properties:
+              question:
+                type: string
+                description: Pregunta formulada en el asistente.
+                example: ¿Qué características técnicas clave requiere la aplicación?
+              answer:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+                description: Respuesta provista por el cliente (texto libre o lista de opciones).
+                example: ["Autenticación", "Pasarela de pagos", "Generador de reportes PDF"]
+    
+    QuoteResponse:
+      type: object
+      required:
+        - quote
+        - demo
+      properties:
+        quote:
+          $ref: '#/components/schemas/QuoteData'
+        demo:
+          type: boolean
+          description: Indica si la propuesta técnica fue generada usando un mock estático (Modo Demo) debido a la ausencia de API Key.
+          example: false
+        parseError:
+          type: boolean
+          description: Indica si hubo un error al parsear el JSON retornado por el LLM y se usó un fallback.
+          example: false
+    
+    QuoteData:
+      type: object
+      required:
+        - resumen_ejecutivo
+        - complejidad_estimada
+        - desglose_alcance
+        - cronograma
+        - riesgos_y_supuestos
+      properties:
+        resumen_ejecutivo:
+          type: string
+          description: Resumen explicativo de 2 o 3 párrafos sobre la solución, enfoque de desarrollo y tecnologías clave.
+          example: Propuesta técnica para el desarrollo de una Aplicación Web a la Medida orientada a la gestión interna de clientes. El desarrollo contempla una arquitectura moderna y escalable, cubriendo las funciones clave solicitadas como autenticación segura y pasarela de pagos.
+        complejidad_estimada:
+          type: string
+          enum: [Baja, Media, Alta]
+          description: Complejidad técnica evaluada en base a las características especificadas.
+          example: Alta
+        desglose_alcance:
+          type: array
+          description: Fases sugeridas para el desarrollo del proyecto.
+          items:
+            $ref: '#/components/schemas/FaseAlcance'
+        cronograma:
+          type: object
+          required:
+            - duracion_total_semanas
+            - hitos
+          properties:
+            duracion_total_semanas:
+              type: integer
+              description: Duración total estimada del proyecto en semanas.
+              example: 11
+            hitos:
+              type: array
+              description: Entregables intermedios planificados por semanas.
+              items:
+                $ref: '#/components/schemas/HitoProyecto'
+        riesgos_y_supuestos:
+          type: array
+          description: Suposiciones, requerimientos y dependencias necesarias por parte del cliente.
+          items:
+            type: string
+          example:
+            - Se requiere la retroalimentación oportuna en cada hito para evitar retrasos.
+            - El costo del hosting y servicios en la nube serán pagados por el cliente.
+            - Las APIs de terceros a integrar deben contar con accesos provistos a tiempo.
+            
+    FaseAlcance:
+      type: object
+      required:
+        - fase
+        - descripcion
+        - duracion_semanas
+      properties:
+        fase:
+          type: string
+          description: Nombre descriptivo de la fase de desarrollo.
+          example: "Fase 1: Diseño UI/UX y Arquitectura"
+        descripcion:
+          type: string
+          description: Detalle de las actividades y entregables de la fase.
+          example: Diseño de wireframes interactivos y definición de la arquitectura de base de datos.
+        duracion_semanas:
+          type: integer
+          description: Duración de la fase medida en semanas.
+          example: 3
+          
+    HitoProyecto:
+      type: object
+      required:
+        - hito
+        - semana
+      properties:
+        hito:
+          type: string
+          description: Logro o entregable clave alcanzado.
+          example: Aprobación de prototipos visuales
+        semana:
+          type: integer
+          description: Semana del proyecto en la que se estima completar el hito.
+          example: 3
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Mensaje descriptivo del error ocurrido.
+          example: Faltan datos requeridos (clientInfo, projectType, responses).

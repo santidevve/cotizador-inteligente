@@ -1,32 +1,56 @@
 import React, { useState } from 'react';
-import { Globe, Cpu, ShoppingBag, ArrowRight, ArrowLeft, User, Mail, Phone } from 'lucide-react';
-import { projectTypes, questionsByProjectType } from '../data/questions';
+import { useParams, useNavigate } from 'react-router-dom';
+import { User, Mail, Phone, ArrowLeft, ArrowRight } from 'lucide-react';
+import { questionsByProjectType, projectTypes } from '../data/questions';
 
+/**
+ * Componente del formulario Wizard por pasos.
+ * Permite capturar la información del cliente (Paso 1) y las especificaciones
+ * detalladas del proyecto según su tipo (Paso 2).
+ * 
+ * @component
+ * @param {object} props - Propiedades del componente.
+ * @param {Function} props.onSubmit - Callback invocado al finalizar el formulario.
+ * @returns {React.ReactElement} Formulario de dos pasos con barra de progreso.
+ */
 export default function WizardForm({ onSubmit }) {
+  const { projectType } = useParams();
+  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [clientInfo, setClientInfo] = useState({ name: '', email: '', phone: '' });
-  const [projectType, setProjectType] = useState('');
   const [answers, setAnswers] = useState({});
 
-  // Get current project questions
-  const currentQuestions = projectType ? questionsByProjectType[projectType] : [];
-
-  // Icon mapper for project type cards
-  const renderCardIcon = (iconName) => {
-    switch (iconName) {
-      case 'Globe': return <Globe size={24} className="logo-icon" />;
-      case 'Cpu': return <Cpu size={24} className="logo-icon" />;
-      case 'ShoppingBag': return <ShoppingBag size={24} className="logo-icon" />;
-      default: return <Globe size={24} className="logo-icon" />;
+  // Validate project type
+  const typeExists = projectTypes.some(t => t.id === projectType);
+  
+  React.useEffect(() => {
+    if (!typeExists) {
+      navigate('/', { replace: true });
     }
-  };
+  }, [typeExists, navigate]);
 
-  // Input Handlers
+  if (!typeExists) return null;
+
+  const currentQuestions = questionsByProjectType[projectType] || [];
+
+  /**
+   * Maneja los cambios en los inputs de texto de información del cliente.
+   * 
+   * @param {React.ChangeEvent<HTMLInputElement>} e - Evento de cambio.
+   */
   const handleClientInfoChange = (e) => {
     const { name, value } = e.target;
     setClientInfo(prev => ({ ...prev, [name]: value }));
   };
 
+  /**
+   * Registra o actualiza la respuesta del cliente para preguntas de tipo opción
+   * simple (select) u opciones múltiples (multiselect).
+   * 
+   * @param {string} questionId - Identificador de la pregunta.
+   * @param {string} value - Valor seleccionado.
+   * @param {boolean} [isMulti=false] - Indica si permite selección múltiple.
+   */
   const handleSelectAnswer = (questionId, value, isMulti = false) => {
     if (isMulti) {
       const currentList = answers[questionId] || [];
@@ -39,16 +63,24 @@ export default function WizardForm({ onSubmit }) {
     }
   };
 
+  /**
+   * Registra el texto libre provisto en las preguntas abiertas.
+   * 
+   * @param {string} questionId - Identificador de la pregunta.
+   * @param {string} value - Texto libre ingresado.
+   */
   const handleTextAnswerChange = (questionId, value) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));
   };
 
-  // Navigations
+  /**
+   * Avanza al paso 2 o, si ya se encuentra en él, recopila todas las respuestas
+   * y ejecuta el callback de envío (`onSubmit`).
+   */
   const handleNext = () => {
-    if (step < 3) {
-      setStep(prev => prev + 1);
+    if (step === 1) {
+      setStep(2);
     } else {
-      // Structure responses format for backend
       const responsesArray = currentQuestions.map(q => {
         const rawAns = answers[q.id];
         let answerText = 'No especificado';
@@ -71,16 +103,25 @@ export default function WizardForm({ onSubmit }) {
     }
   };
 
+  /**
+   * Retrocede al paso anterior o cancela el formulario volviendo al inicio (Home).
+   */
   const handleBack = () => {
-    if (step > 1) {
-      setStep(prev => prev - 1);
+    if (step === 2) {
+      setStep(1);
+    } else {
+      navigate('/');
     }
   };
 
-  // Validations
+  /**
+   * Valida que la información de contacto provista en el paso 1 sea correcta.
+   * Verifica la longitud del nombre, el formato de email y el formato internacional de teléfono.
+   * 
+   * @returns {boolean} True si los campos de contacto son válidos.
+   */
   const isStep1Valid = () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    // Basic phone validation (at least 7 digits, optional leading +)
     const phoneRegex = /^\+?[0-9]{7,15}$/;
     
     return (
@@ -90,28 +131,13 @@ export default function WizardForm({ onSubmit }) {
     );
   };
 
-  const isStep2Valid = () => {
-    return projectType !== '';
-  };
-
-  const isNextDisabled = () => {
-    if (step === 1) return !isStep1Valid();
-    if (step === 2) return !isStep2Valid();
-    return false; // Step 3 answers are optional text/defaults
-  };
-
-  // Progress Bar Details
-  const stepPercentage = ((step - 1) / 2) * 80; // maps steps 1, 2, 3 to 0%, 40%, 80% plus margin offsets
+  const stepPercentage = step === 1 ? 0 : 100;
 
   return (
     <div className="quote-card">
-      {/* Step Progress Bar */}
       <div className="wizard-progress">
         <div className="progress-line-bg"></div>
-        <div 
-          className="progress-line-active" 
-          style={{ width: `${stepPercentage}%` }}
-        ></div>
+        <div className="progress-line-active" style={{ width: `${stepPercentage}%` }}></div>
         
         <div className={`progress-step ${step >= 1 ? 'completed' : ''} ${step === 1 ? 'active' : ''}`}>
           <div className="step-bubble">1</div>
@@ -120,16 +146,10 @@ export default function WizardForm({ onSubmit }) {
         
         <div className={`progress-step ${step >= 2 ? 'completed' : ''} ${step === 2 ? 'active' : ''}`}>
           <div className="step-bubble">2</div>
-          <span className="step-label">Categoría</span>
-        </div>
-        
-        <div className={`progress-step ${step >= 3 ? 'completed' : ''} ${step === 3 ? 'active' : ''}`}>
-          <div className="step-bubble">3</div>
           <span className="step-label">Requerimientos</span>
         </div>
       </div>
 
-      {/* STEP 1: CLIENT INFO */}
       {step === 1 && (
         <div className="form-step-content">
           <h2 className="step-title">Cuéntanos sobre ti</h2>
@@ -138,7 +158,7 @@ export default function WizardForm({ onSubmit }) {
           <div className="form-group">
             <label className="form-label" htmlFor="name">Nombre Completo</label>
             <div style={{ position: 'relative' }}>
-              <User size={18} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
+              <User size={18} strokeWidth={1.5} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
               <input
                 id="name"
                 type="text"
@@ -156,7 +176,7 @@ export default function WizardForm({ onSubmit }) {
           <div className="form-group">
             <label className="form-label" htmlFor="email">Correo Electrónico</label>
             <div style={{ position: 'relative' }}>
-              <Mail size={18} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
+              <Mail size={18} strokeWidth={1.5} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
               <input
                 id="email"
                 type="email"
@@ -174,7 +194,7 @@ export default function WizardForm({ onSubmit }) {
           <div className="form-group">
             <label className="form-label" htmlFor="phone">WhatsApp (Formato Internacional)</label>
             <div style={{ position: 'relative' }}>
-              <Phone size={18} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
+              <Phone size={18} strokeWidth={1.5} style={{ position: 'absolute', left: '16px', top: '15px', color: 'var(--text-tertiary)' }} />
               <input
                 id="phone"
                 type="tel"
@@ -192,30 +212,7 @@ export default function WizardForm({ onSubmit }) {
         </div>
       )}
 
-      {/* STEP 2: PROJECT TYPE SELECTION */}
       {step === 2 && (
-        <div className="form-step-content">
-          <h2 className="step-title">¿Qué tipo de proyecto necesitas cotizar?</h2>
-          <p className="step-subtitle">Selecciona la categoría que mejor describa tu requerimiento.</p>
-          
-          <div className="project-type-grid">
-            {projectTypes.map(type => (
-              <div
-                key={type.id}
-                onClick={() => setProjectType(type.id)}
-                className={`project-type-card ${projectType === type.id ? 'selected' : ''}`}
-              >
-                <div className="card-icon">{renderCardIcon(type.icon)}</div>
-                <h3 className="card-title">{type.title}</h3>
-                <p className="card-desc">{type.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* STEP 3: DYNAMIC QUESTIONS */}
-      {step === 3 && (
         <div className="form-step-content">
           <h2 className="step-title">Especificaciones del Proyecto</h2>
           <p className="step-subtitle">Responde las siguientes preguntas para calcular la cotización.</p>
@@ -229,7 +226,6 @@ export default function WizardForm({ onSubmit }) {
                   <label className="form-label">{q.label}</label>
                   {q.description && <p className="question-desc" style={{ marginBottom: '0.75rem' }}>{q.description}</p>}
                   
-                  {/* MULTISELECT */}
                   {q.type === 'multiselect' && (
                     <div className="options-grid">
                       {q.options.map(option => {
@@ -250,7 +246,6 @@ export default function WizardForm({ onSubmit }) {
                     </div>
                   )}
 
-                  {/* SELECT (SINGLE CHOICE) */}
                   {q.type === 'select' && (
                     <div className="options-grid">
                       {q.options.map(option => {
@@ -271,7 +266,6 @@ export default function WizardForm({ onSubmit }) {
                     </div>
                   )}
 
-                  {/* TEXT INPUT / TEXTAREA */}
                   {q.type === 'text' && (
                     <textarea
                       value={currentVal || ''}
@@ -288,22 +282,20 @@ export default function WizardForm({ onSubmit }) {
         </div>
       )}
 
-      {/* NAVIGATION BUTTONS */}
       <div className="wizard-footer">
         <button
           onClick={handleBack}
           className="btn btn-secondary"
-          style={{ visibility: step === 1 ? 'hidden' : 'visible' }}
         >
-          <ArrowLeft size={18} /> Atrás
+          <ArrowLeft size={18} strokeWidth={1.5} /> Atrás
         </button>
 
         <button
           onClick={handleNext}
-          disabled={isNextDisabled()}
+          disabled={step === 1 ? !isStep1Valid() : false}
           className="btn btn-primary"
         >
-          {step === 3 ? 'Generar Cotización' : 'Siguiente'} <ArrowRight size={18} />
+          {step === 2 ? 'Generar Cotización' : 'Siguiente'} <ArrowRight size={18} strokeWidth={1.5} />
         </button>
       </div>
     </div>
